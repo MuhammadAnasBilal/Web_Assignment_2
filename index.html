@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Prompt &amp; Preference Workspace</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-muted: #eeece5;
+      --text: #1c1b18;
+      --text-muted: #5d5a52;
+      --border: #d8d4ca;
+      --accent: #0f6b5d;
+      --accent-hover: #0b5449;
+      --accent-ink: #ffffff;
+      --danger: #9e2a2b;
+      --danger-bg: #fbeaea;
+      --mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #151513;
+      --surface: #1e1e1b;
+      --surface-muted: #272722;
+      --text: #f0eee8;
+      --text-muted: #a6a298;
+      --border: #383830;
+      --accent: #2ea896;
+      --accent-hover: #3abca9;
+      --accent-ink: #0f1614;
+      --danger: #f28482;
+      --danger-bg: #351f20;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .user-tag {
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+
+    .hidden { display: none !important; }
+
+    .login-box {
+      max-width: 420px;
+      margin: 48px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+
+    .login-box h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+    }
+
+    .login-box p {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .workspace { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .mono-val {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+    button:hover { opacity: 0.92; }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .draft-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+    }
+
+    .prompt-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .prompt-list li {
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-muted);
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      word-break: break-word;
+    }
+
+    .remove-btn {
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    .status {
+      margin-top: 20px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status.error {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .empty {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-style: italic;
+    }
+
+    .creds-note {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <h1 class="brand">AI Prompt &amp; Preference Workspace</h1>
+        <p class="subtitle">FastAPI HttpOnly Session Cookies &amp; JSON State Persistence</p>
+      </div>
+      <div id="sessionBar" class="session-bar hidden">
+        <span id="activeUser" class="user-tag"></span>
+        <button id="logoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <section id="loginSection" class="login-box">
+      <h2>Sign In</h2>
+      <p>Authenticate to establish a server-side session cookie.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" required value="anas" />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required value="ai-pass-241478" />
+        </div>
+        <button class="primary" type="submit">Login</button>
+      </form>
+      <div class="creds-note">
+        Demo account: anas / ai-pass-241478
+      </div>
+      <div id="loginStatus" class="status hidden"></div>
+    </section>
+
+    <main id="workspaceSection" class="workspace hidden">
+      <section class="panel">
+        <h2>Session Preferences</h2>
+        <div class="field">
+          <label for="themeSelect">Theme</label>
+          <select id="themeSelect">
+            <option value="light">light</option>
+            <option value="dark">dark</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="modelSelect">Default Model</label>
+          <select id="modelSelect">
+            <option value="llama-3-70b">llama-3-70b</option>
+            <option value="gpt-4o">gpt-4o</option>
+            <option value="claude-3.5-sonnet">claude-3.5-sonnet</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="temperatureInput">Temperature</label>
+          <div class="range-row">
+            <input id="temperatureInput" type="range" min="0" max="2" step="0.1" value="0.4" />
+            <span id="temperatureValue" class="mono-val">0.4</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="savePrefsBtn" class="primary" type="button">Save Preferences</button>
+          <button id="reloadProfileBtn" type="button">Fetch /profile</button>
+        </div>
+        <p class="hint">Stored on the server session and re-hydrated on F5 reload.</p>
+        <div id="statusBox" class="status">Ready.</div>
+      </section>
+
+      <section class="panel">
+        <h2>Prompt Draft &amp; History</h2>
+        <div class="field">
+          <label for="draftInput">Prompt Draft (cached in localStorage as JSON)</label>
+          <textarea id="draftInput" placeholder="Write a non-sensitive prompt draft..."></textarea>
+          <div class="draft-meta">
+            <span id="draftState">localStorage: empty</span>
+            <span id="activeConfigReadout">model: llama-3-70b | temp: 0.4</span>
+          </div>
+          <div class="btn-row">
+            <button id="addPromptBtn" class="primary" type="button">Save Prompt to Session</button>
+            <button id="clearDraftBtn" type="button">Clear Draft</button>
+          </div>
+        </div>
+
+        <h2>Recent Prompts</h2>
+        <ul id="promptList" class="prompt-list"></ul>
+        <p id="emptyPrompts" class="empty">No saved prompts in this session yet.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
